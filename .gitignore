@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Claude working files, kept local
+CLAUDE.md
+.claude/
+docs/notes-claude.md
