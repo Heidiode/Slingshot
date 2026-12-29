@@ -18,39 +18,20 @@ internal static class BombCommands
 
     private static World Server => World.s_AllWorlds.ToArray().First(world => world.Name == "Server");
 
-    private static ServerGameManager GameManager =>
+    internal static ServerGameManager GameManager =>
         Server.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
 
-    [Command("bomb", description: "Throw a bomb at your cursor")]
-    public static void ThrowBomb(ChatCommandContext ctx)
-    {
-        var server = Server;
-        var character = ctx.Event.SenderCharacterEntity;
-
-        if (!TryConsumeAmmo(server.EntityManager, character))
-        {
-            ctx.Reply("You have no bombs left");
-            return;
-        }
-
-        var castEvent = new CastAbilityServerDebugEvent
-        {
-            AbilityGroup = StickyBomb,
-            AimPosition = new(server.EntityManager.GetComponentData<EntityInput>(character).AimPosition),
-            Who = server.EntityManager.GetComponentData<NetworkId>(character)
-        };
-        var fromCharacter = new FromCharacter { Character = character, User = ctx.Event.SenderUserEntity };
-
-        server.GetExistingSystemManaged<DebugEventsSystem>()
-            .CastAbilityServerDebugEvent(ctx.User.Index, ref castEvent, ref fromCharacter);
-
-    }
-
-    private static bool TryConsumeAmmo(EntityManager entityManager, Entity character)
+    internal static bool TryConsumeAmmo(EntityManager entityManager, Entity character)
     {
         return InventoryUtilities.TryGetInventoryEntity(entityManager, character, out Entity inventory)
             && GameManager.GetInventoryItemCount(inventory, BombAmmo) > 0
             && GameManager.TryRemoveInventoryItem(inventory, BombAmmo, 1);
+    }
+
+    internal static bool HasAmmo(EntityManager entityManager, Entity character)
+    {
+        return InventoryUtilities.TryGetInventoryEntity(entityManager, character, out Entity inventory)
+            && GameManager.GetInventoryItemCount(inventory, BombAmmo) > 0;
     }
 
     // Test helper, remove before release
