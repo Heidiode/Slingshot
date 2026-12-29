@@ -11,7 +11,7 @@ namespace BombMod;
 internal static class BombCommands
 {
     // AB_Bandit_StickyBomb_AbilityGroup
-    private static readonly PrefabGUID StickyBomb = new(1479036818);
+    internal static readonly PrefabGUID StickyBomb = new(1479036818);
 
     // Item_Building_Explosives_T01
     private static readonly PrefabGUID BombAmmo = new(1779299585);
@@ -58,5 +58,12 @@ internal static class BombCommands
     public static void GiveAmmo(ChatCommandContext ctx, int amount = 5)
     {
         GameManager.TryAddInventoryItem(ctx.Event.SenderCharacterEntity, BombAmmo, amount);
+    }
+
+    // Test helper, remove before release
+    [Command("giveweapon", description: "Give yourself the bomb weapon")]
+    public static void GiveWeapon(ChatCommandContext ctx)
+    {
+        GameManager.TryAddInventoryItem(ctx.Event.SenderCharacterEntity, BombWeaponPatch.BombWeapon, 1);
     }
 }
