@@ -45,3 +45,7 @@ Each tier has the power and the level of the matching crossbow. The level stops 
 1. Install [BepInExPack V Rising](https://thunderstore.io/c/v-rising/p/BepInEx/BepInExPack_V_Rising/) and [VampireCommandFramework](https://thunderstore.io/c/v-rising/p/deca/VampireCommandFramework/) on the server.
 2. Put `Slingshot.dll` in `BepInEx/plugins`.
 3. Restart the server.
+
+## Credits
+
+- Icon: [Slingshot](https://game-icons.net/1x1/delapouite/slingshot.html) by Delapouite, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), resized on a white background. It is not covered by the MIT license of the code.
