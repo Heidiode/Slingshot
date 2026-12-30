@@ -1,11 +1,11 @@
 using HarmonyLib;
 using ProjectM;
-using Stunlock.Core;
 using Unity.Collections;
 using Unity.Entities;
 
 namespace Slingshot;
 
+// Runs when a player takes the slingshot in hand
 [HarmonyPatch(typeof(ReplaceAbilityOnSlotSystem), nameof(ReplaceAbilityOnSlotSystem.OnUpdate))]
 internal static class BombWeaponPatch
 {
@@ -18,7 +18,7 @@ internal static class BombWeaponPatch
 
         foreach (var buff in buffs)
         {
-            if (!IsSlingshotEquipBuff(entityManager, buff)) continue;
+            if (!Slingshot.IsEquipBuff(entityManager, buff, out var owner)) continue;
 
             entityManager.GetBuffer<ReplaceAbilityOnSlotBuff>(buff).Add(new ReplaceAbilityOnSlotBuff
             {
@@ -27,19 +27,31 @@ internal static class BombWeaponPatch
                 CopyCooldown = true,
                 Priority = 1
             });
+
+            ApplyTier(entityManager, buff, Slingshot.TierOf(entityManager, owner));
         }
 
         buffs.Dispose();
     }
 
-    private static bool IsSlingshotEquipBuff(EntityManager entityManager, Entity buff)
+    private static void ApplyTier(EntityManager entityManager, Entity buff, Tier tier)
     {
-        if (!entityManager.HasComponent<EntityOwner>(buff)) return false;
+        var stats = entityManager.HasComponent<ModifyUnitStatBuff_DOTS>(buff)
+            ? entityManager.GetBuffer<ModifyUnitStatBuff_DOTS>(buff)
+            : entityManager.AddBuffer<ModifyUnitStatBuff_DOTS>(buff);
 
-        var owner = entityManager.GetComponentData<EntityOwner>(buff).Owner;
-        if (!Slingshot.IsHeldBy(entityManager, owner)) return false;
+        // The weapon already gives the power of the first tier
+        stats.Add(new ModifyUnitStatBuff_DOTS
+        {
+            StatType = UnitStatType.PhysicalPower,
+            ModificationType = ModificationType.AddToBase,
+            Value = tier.PhysicalPower - Tiers.All[0].PhysicalPower,
+            Modifier = 1f,
+            Id = ModificationIDs.Create().NewModificationId()
+        });
 
-        var weapon = entityManager.GetComponentData<Equipment>(owner).WeaponSlot.SlotEntity._Entity;
-        return entityManager.GetComponentData<EquippableData>(weapon).BuffGuid == entityManager.GetComponentData<PrefabGUID>(buff);
+        var level = entityManager.GetComponentData<WeaponLevel>(buff);
+        level.Level = tier.WeaponLevel;
+        entityManager.SetComponentData(buff, level);
     }
 }

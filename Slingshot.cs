@@ -1,20 +1,17 @@
-using System.Collections.Generic;
 using System.Linq;
 using ProjectM;
+using ProjectM.Network;
 using ProjectM.Scripting;
 using Stunlock.Core;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.Transforms;
 
 namespace Slingshot;
-
-internal sealed record Ammo(PrefabGUID Item, string EmptyMessage, float Cooldown, float3 Color);
 
 internal static class Slingshot
 {
     // Item_Weapon_Crossbow_T01_Bone
-    internal static readonly PrefabGUID Weapon = new(-20041991);
+    private static readonly PrefabGUID Weapon = new(-20041991);
 
     // AB_Vampire_Crossbow_Primary_Group and its mounted version
     private static readonly PrefabGUID Shot = new(1070827786);
@@ -23,26 +20,10 @@ internal static class Slingshot
     // AB_Bandit_StickyBomb_AbilityGroup
     internal static readonly PrefabGUID StickyBomb = new(1479036818);
 
-    // Item_Ingredient_Stone
-    internal static readonly Ammo Stone = new(new(-1531666018), "You have no stones left", 0f, new(0.8f, 0.8f, 0.8f));
-
     // Item_Building_Explosives_T01
-    internal static readonly Ammo Bomb = new(new(1779299585), "You have no bombs left", 5f, new(1f, 0.5f, 0.1f));
+    private static readonly Ammo Bomb = new("bombs", new PrefabGUID(1779299585), 5f, new float3(1f, 0.5f, 0.1f));
 
-    // SCT_Type_Generic
-    private static readonly PrefabGUID FloatingText = new(-1687715009);
-
-    // Game text "{value}"
-    private static readonly AssetGuid ValueText = AssetGuid.FromString("086bfebd-8249-4927-9ec6-d798613d4b24");
-
-    private static readonly Dictionary<PrefabGUID, Ammo> AmmoByAbility = new()
-    {
-        [Shot] = Stone,
-        [MountedShot] = Stone,
-        [StickyBomb] = Bomb
-    };
-
-    private static World Server => World.s_AllWorlds.ToArray().First(world => world.Name == "Server");
+    internal static World Server => World.s_AllWorlds.ToArray().First(world => world.Name == "Server");
 
     internal static ServerGameManager GameManager =>
         Server.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
@@ -55,30 +36,49 @@ internal static class Slingshot
         return entityManager.Exists(weapon) && entityManager.GetComponentData<PrefabGUID>(weapon) == Weapon;
     }
 
+    // The game puts this buff on a player who takes the weapon in hand
+    internal static bool IsEquipBuff(EntityManager entityManager, Entity buff, out Entity owner)
+    {
+        owner = Entity.Null;
+        if (!entityManager.HasComponent<EntityOwner>(buff)) return false;
+
+        owner = entityManager.GetComponentData<EntityOwner>(buff).Owner;
+        if (!IsHeldBy(entityManager, owner)) return false;
+
+        var weapon = entityManager.GetComponentData<Equipment>(owner).WeaponSlot.SlotEntity._Entity;
+        return entityManager.GetComponentData<EquippableData>(weapon).BuffGuid == entityManager.GetComponentData<PrefabGUID>(buff);
+    }
+
+    internal static Progress ProgressOf(EntityManager entityManager, Entity character)
+    {
+        var user = entityManager.GetComponentData<PlayerCharacter>(character).UserEntity;
+        return ProgressStore.Of(entityManager.GetComponentData<User>(user).PlatformId);
+    }
+
+    internal static Tier TierOf(EntityManager entityManager, Entity character)
+    {
+        return Tiers.All[ProgressOf(entityManager, character).Tier];
+    }
+
     internal static bool TryGetAmmo(EntityManager entityManager, Entity character, PrefabGUID ability, out Ammo ammo)
     {
-        return AmmoByAbility.TryGetValue(ability, out ammo) && IsHeldBy(entityManager, character);
+        ammo = null;
+        if (!IsHeldBy(entityManager, character)) return false;
+
+        if (ability == StickyBomb) ammo = Bomb;
+        else if (ability == Shot || ability == MountedShot) ammo = TierOf(entityManager, character).Ammo;
+        return ammo != null;
     }
 
-    internal static bool HasAmmo(EntityManager entityManager, Entity character, Ammo ammo)
+    internal static bool HasItems(EntityManager entityManager, Entity character, PrefabGUID item, int amount)
     {
         return InventoryUtilities.TryGetInventoryEntity(entityManager, character, out Entity inventory)
-            && GameManager.GetInventoryItemCount(inventory, ammo.Item) > 0;
+            && GameManager.GetInventoryItemCount(inventory, item) >= amount;
     }
 
-    internal static void ConsumeAmmo(EntityManager entityManager, Entity character, Ammo ammo)
+    internal static bool TryTakeItems(EntityManager entityManager, Entity character, PrefabGUID item, int amount)
     {
-        if (InventoryUtilities.TryGetInventoryEntity(entityManager, character, out Entity inventory)
-            && GameManager.TryRemoveInventoryItem(inventory, ammo.Item, 1))
-            ShowAmmoLost(entityManager, character, ammo);
-    }
-
-    private static void ShowAmmoLost(EntityManager entityManager, Entity character, Ammo ammo)
-    {
-        var commands = Server.GetExistingSystemManaged<EndSimulationEntityCommandBufferSystem>().CreateCommandBuffer();
-        var position = entityManager.GetComponentData<Translation>(character).Value;
-        var user = entityManager.GetComponentData<PlayerCharacter>(character).UserEntity;
-
-        ScrollingCombatTextMessage.Create(entityManager, commands, ValueText, position, ammo.Color, character, -1f, FloatingText, user);
+        return InventoryUtilities.TryGetInventoryEntity(entityManager, character, out Entity inventory)
+            && GameManager.TryRemoveInventoryItem(inventory, item, amount);
     }
 }

@@ -1,9 +1,7 @@
 using HarmonyLib;
 using ProjectM;
-using ProjectM.Network;
 using Stunlock.Core;
 using Unity.Collections;
-using Unity.Entities;
 
 namespace Slingshot;
 
@@ -21,11 +19,11 @@ internal static class BombCastPatch
         {
             var ability = entityManager.GetComponentData<PrefabGUID>(cast.AbilityGroup);
             if (!Slingshot.TryGetAmmo(entityManager, cast.Character, ability, out var ammo)) continue;
-            if (Slingshot.HasAmmo(entityManager, cast.Character, ammo)) continue;
+            if (Slingshot.HasItems(entityManager, cast.Character, ammo.Item, 1)) continue;
 
             Slingshot.GameManager.InterruptCast(cast.Character);
             Slingshot.GameManager.SetAbilityGroupCooldown(cast.Character, ability, RefusedCooldown);
-            Notify(entityManager, cast.Character, ammo.EmptyMessage);
+            Messages.Chat(entityManager, cast.Character, $"You have no {ammo.Name} left");
         }
         started.Dispose();
 
@@ -33,8 +31,9 @@ internal static class BombCastPatch
         foreach (var cast in thrown)
         {
             var ability = entityManager.GetComponentData<PrefabGUID>(cast.AbilityGroup);
-            if (Slingshot.TryGetAmmo(entityManager, cast.Character, ability, out var ammo))
-                Slingshot.ConsumeAmmo(entityManager, cast.Character, ammo);
+            if (Slingshot.TryGetAmmo(entityManager, cast.Character, ability, out var ammo)
+                && Slingshot.TryTakeItems(entityManager, cast.Character, ammo.Item, 1))
+                Messages.Float(entityManager, cast.Character, Messages.ValueText, -1f, ammo.Color);
         }
         thrown.Dispose();
 
@@ -48,13 +47,5 @@ internal static class BombCastPatch
                 Slingshot.GameManager.SetAbilityGroupCooldown(cast.Character, ability, ammo.Cooldown);
         }
         ended.Dispose();
-    }
-
-    private static void Notify(EntityManager entityManager, Entity character, string text)
-    {
-        var userEntity = entityManager.GetComponentData<PlayerCharacter>(character).UserEntity;
-        var user = entityManager.GetComponentData<User>(userEntity);
-        var message = new FixedString512Bytes(text);
-        ServerChatUtils.SendSystemMessageToClient(entityManager, user, ref message);
     }
 }
