@@ -1,7 +1,7 @@
 {
   "name": "Slingshot",
   "version_number": "0.1.0",
-  "website_url": "",
+  "website_url": "https://github.com/Heidiode/Slingshot",
   "description": "Turns the Bone Crossbow into a slingshot that throws sticky bombs, earns experience and evolves through 10 tiers. Server-side only.",
   "dependencies": [
     "BepInEx-BepInExPack_V_Rising-1.733.2",

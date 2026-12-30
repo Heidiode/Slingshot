@@ -11,5 +11,5 @@ dotnet build Slingshot.csproj -c Release -o dist\build
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
 $zip = "dist\Slingshot-$version.zip"
-Compress-Archive -Force -DestinationPath $zip -Path dist\build\Slingshot.dll, thunderstore\manifest.json, thunderstore\icon.png, README.md, CHANGELOG.md
+Compress-Archive -Force -DestinationPath $zip -Path dist\build\Slingshot.dll, thunderstore\manifest.json, thunderstore\icon.png, README.md, CHANGELOG.md, LICENSE
 Write-Host "Package ready: $zip"
