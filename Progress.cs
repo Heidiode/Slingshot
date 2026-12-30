@@ -15,6 +15,7 @@ internal sealed class Progress
 
     internal int Level => (int)(Math.Sqrt(Xp) / 10);
     internal int LevelCap => (Tier + 1) * LevelsPerTier;
+    internal float XpOfNextLevel => XpOf(Level + 1);
     internal bool CanEvolve => Tier < LastTier && Level >= LevelCap;
 
     internal static float XpForKill(float enemyPower, bool isBoss) => MathF.Round(enemyPower * (isBoss ? BossXpPerPower : XpPerPower));
@@ -23,7 +24,9 @@ internal sealed class Progress
     internal float Gain(float xp)
     {
         var before = Xp;
-        Xp = Math.Min(Xp + xp, 100f * LevelCap * LevelCap);
+        Xp = Math.Min(Xp + xp, XpOf(LevelCap));
         return Xp - before;
     }
+
+    private static float XpOf(int level) => 100f * level * level;
 }

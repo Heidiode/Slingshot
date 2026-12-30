@@ -65,6 +65,16 @@ public class ProgressTests
     }
 
     [Theory]
+    [InlineData(0f, 100f)]
+    [InlineData(100f, 400f)]
+    [InlineData(20_100f, 22_500f)]
+    [InlineData(39_999f, 40_000f)]
+    public void Next_level_experience_is_the_total_to_reach(float xp, float next)
+    {
+        Assert.Equal(next, new Progress { Xp = xp }.XpOfNextLevel);
+    }
+
+    [Theory]
     [InlineData(false, 273f)]
     [InlineData(true, 683f)]
     public void Kill_experience_follows_the_enemy_power(bool isBoss, float xp)

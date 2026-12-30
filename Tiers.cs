@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Stunlock.Core;
 using Unity.Mathematics;
 
@@ -9,7 +10,10 @@ internal sealed record Ammo(string Name, PrefabGUID Item, float Cooldown, float3
 internal sealed record Ingredient(int Amount, string Name, PrefabGUID Item);
 
 // Cost is what the player pays to reach the tier
-internal sealed record Tier(Ammo Ammo, float PhysicalPower, float WeaponLevel, Ingredient[] Cost);
+internal sealed record Tier(Ammo Ammo, float PhysicalPower, float WeaponLevel, Ingredient[] Cost)
+{
+    internal string CostText => string.Join(", ", Cost.Select(cost => $"{cost.Amount} {cost.Name}"));
+}
 
 internal static class Tiers
 {
