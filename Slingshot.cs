@@ -7,7 +7,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace BombMod;
+namespace Slingshot;
 
 internal sealed record Ammo(PrefabGUID Item, string EmptyMessage, float Cooldown, float3 Color);
 

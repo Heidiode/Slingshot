@@ -5,7 +5,7 @@ using Stunlock.Core;
 using Unity.Collections;
 using Unity.Entities;
 
-namespace BombMod;
+namespace Slingshot;
 
 [HarmonyPatch(typeof(AbilityRunScriptsSystem), nameof(AbilityRunScriptsSystem.OnUpdate))]
 internal static class BombCastPatch
