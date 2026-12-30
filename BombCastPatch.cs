@@ -10,7 +10,7 @@ namespace BombMod;
 [HarmonyPatch(typeof(AbilityRunScriptsSystem), nameof(AbilityRunScriptsSystem.OnUpdate))]
 internal static class BombCastPatch
 {
-    private const float CooldownSeconds = 5f;
+    private const float RefusedCooldown = 1f;
 
     private static void Prefix(AbilityRunScriptsSystem __instance)
     {
@@ -19,36 +19,35 @@ internal static class BombCastPatch
         var started = __instance._OnCastStartedQuery.ToComponentDataArray<AbilityCastStartedEvent>(Allocator.Temp);
         foreach (var cast in started)
         {
-            if (!IsPlayerBomb(entityManager, cast.Character, cast.AbilityGroup)) continue;
-            if (BombCommands.HasAmmo(entityManager, cast.Character)) continue;
+            var ability = entityManager.GetComponentData<PrefabGUID>(cast.AbilityGroup);
+            if (!Slingshot.TryGetAmmo(entityManager, cast.Character, ability, out var ammo)) continue;
+            if (Slingshot.HasAmmo(entityManager, cast.Character, ammo)) continue;
 
-            BombCommands.GameManager.InterruptCast(cast.Character);
-            Notify(entityManager, cast.Character, "You have no bombs left");
+            Slingshot.GameManager.InterruptCast(cast.Character);
+            Slingshot.GameManager.SetAbilityGroupCooldown(cast.Character, ability, RefusedCooldown);
+            Notify(entityManager, cast.Character, ammo.EmptyMessage);
         }
         started.Dispose();
 
         var thrown = __instance._OnPreCastFinishedQuery.ToComponentDataArray<AbilityPreCastFinishedEvent>(Allocator.Temp);
         foreach (var cast in thrown)
         {
-            if (IsPlayerBomb(entityManager, cast.Character, cast.AbilityGroup))
-                BombCommands.TryConsumeAmmo(entityManager, cast.Character);
+            var ability = entityManager.GetComponentData<PrefabGUID>(cast.AbilityGroup);
+            if (Slingshot.TryGetAmmo(entityManager, cast.Character, ability, out var ammo))
+                Slingshot.ConsumeAmmo(entityManager, cast.Character, ammo);
         }
         thrown.Dispose();
 
         var ended = __instance._OnPostCastEndedQuery.ToComponentDataArray<AbilityPostCastEndedEvent>(Allocator.Temp);
         foreach (var cast in ended)
         {
-            if (!cast.WasInterrupted && IsPlayerBomb(entityManager, cast.Character, cast.AbilityGroup))
-                BombCommands.GameManager.SetAbilityGroupCooldown(cast.Character, BombCommands.StickyBomb, CooldownSeconds);
+            if (cast.WasInterrupted) continue;
+
+            var ability = entityManager.GetComponentData<PrefabGUID>(cast.AbilityGroup);
+            if (Slingshot.TryGetAmmo(entityManager, cast.Character, ability, out var ammo) && ammo.Cooldown > 0f)
+                Slingshot.GameManager.SetAbilityGroupCooldown(cast.Character, ability, ammo.Cooldown);
         }
         ended.Dispose();
-
-    }
-
-    private static bool IsPlayerBomb(EntityManager entityManager, Entity character, Entity abilityGroup)
-    {
-        return entityManager.HasComponent<PlayerCharacter>(character)
-            && entityManager.GetComponentData<PrefabGUID>(abilityGroup) == BombCommands.StickyBomb;
     }
 
     private static void Notify(EntityManager entityManager, Entity character, string text)
@@ -58,6 +57,4 @@ internal static class BombCastPatch
         var message = new FixedString512Bytes(text);
         ServerChatUtils.SendSystemMessageToClient(entityManager, user, ref message);
     }
-
-    
 }

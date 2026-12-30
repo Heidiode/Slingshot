@@ -9,9 +9,6 @@ namespace BombMod;
 [HarmonyPatch(typeof(ReplaceAbilityOnSlotSystem), nameof(ReplaceAbilityOnSlotSystem.OnUpdate))]
 internal static class BombWeaponPatch
 {
-    // Item_Weapon_Crossbow_T03_Copper
-    internal static readonly PrefabGUID BombWeapon = new(-1277074895);
-
     private const int SlotE = 4;
 
     private static void Prefix(ReplaceAbilityOnSlotSystem __instance)
@@ -21,12 +18,12 @@ internal static class BombWeaponPatch
 
         foreach (var buff in buffs)
         {
-            if (!IsBombWeaponEquipBuff(entityManager, buff)) continue;
+            if (!IsSlingshotEquipBuff(entityManager, buff)) continue;
 
             entityManager.GetBuffer<ReplaceAbilityOnSlotBuff>(buff).Add(new ReplaceAbilityOnSlotBuff
             {
                 Slot = SlotE,
-                NewGroupId = BombCommands.StickyBomb,
+                NewGroupId = Slingshot.StickyBomb,
                 CopyCooldown = true,
                 Priority = 1
             });
@@ -35,17 +32,14 @@ internal static class BombWeaponPatch
         buffs.Dispose();
     }
 
-    private static bool IsBombWeaponEquipBuff(EntityManager entityManager, Entity buff)
+    private static bool IsSlingshotEquipBuff(EntityManager entityManager, Entity buff)
     {
         if (!entityManager.HasComponent<EntityOwner>(buff)) return false;
 
         var owner = entityManager.GetComponentData<EntityOwner>(buff).Owner;
-        if (!entityManager.HasComponent<PlayerCharacter>(owner)) return false;
+        if (!Slingshot.IsHeldBy(entityManager, owner)) return false;
 
         var weapon = entityManager.GetComponentData<Equipment>(owner).WeaponSlot.SlotEntity._Entity;
-        if (!entityManager.Exists(weapon)) return false;
-
-        return entityManager.GetComponentData<PrefabGUID>(weapon) == BombWeapon
-            && entityManager.GetComponentData<EquippableData>(weapon).BuffGuid == entityManager.GetComponentData<PrefabGUID>(buff);
+        return entityManager.GetComponentData<EquippableData>(weapon).BuffGuid == entityManager.GetComponentData<PrefabGUID>(buff);
     }
 }
