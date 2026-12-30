@@ -9,7 +9,8 @@ namespace Slingshot;
 [HarmonyPatch(typeof(ReplaceAbilityOnSlotSystem), nameof(ReplaceAbilityOnSlotSystem.OnUpdate))]
 internal static class BombWeaponPatch
 {
-    private const int SlotE = 4;
+    // Q key, A on an AZERTY keyboard
+    private const int SlotQ = 1;
 
     private static void Prefix(ReplaceAbilityOnSlotSystem __instance)
     {
@@ -22,7 +23,7 @@ internal static class BombWeaponPatch
 
             entityManager.GetBuffer<ReplaceAbilityOnSlotBuff>(buff).Add(new ReplaceAbilityOnSlotBuff
             {
-                Slot = SlotE,
+                Slot = SlotQ,
                 NewGroupId = Slingshot.StickyBomb,
                 CopyCooldown = true,
                 Priority = 1
